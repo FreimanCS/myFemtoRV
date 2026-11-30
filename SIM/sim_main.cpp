@@ -45,8 +45,6 @@ int main(int argc, char **argv, char **env) {
   uint32_t prev_pressed_mask = 0;
 
   while (!Verilated::gotFinish() && !screen.shouldClose()) {
-    glfwPollEvents();
-
     // Read current GLFW key states into a bitmask (1 = key currently held)
     uint32_t curr_pressed_mask = 0;
     for (const auto &b : kBindings) {

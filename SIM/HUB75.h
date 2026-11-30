@@ -48,6 +48,12 @@ private:
         uint8_t r0, g0, b0;
         uint8_t r1, g1, b1;
     };
+
+    size_t shift_idx_ = 0;
+    inline const PixelBit& get_shifted(int i) const {
+        return shift_reg_[(shift_idx_ + WIDTH - 1 - i) % WIDTH];
+    }
+
     std::vector<PixelBit> shift_reg_;
     std::vector<PixelBit> latched_row_;
     uint8_t latched_addr_;

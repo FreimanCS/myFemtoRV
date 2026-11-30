@@ -69,10 +69,8 @@ void HUB75::flush_pending() {
 
 void HUB75::eval() {
     if (!prev_clk_ && clk_out_) {
-        for (int i = WIDTH - 1; i > 0; --i) {
-            shift_reg_[i] = shift_reg_[i - 1];
-        }
-        shift_reg_[0] = {r0_, g0_, b0_, r1_, g1_, b1_};
+      shift_reg_[shift_idx_] = {r0_, g0_, b0_, r1_, g1_, b1_};
+      shift_idx_ = (shift_idx_ + WIDTH - 1) % WIDTH;
     }
     prev_clk_ = clk_out_;
 

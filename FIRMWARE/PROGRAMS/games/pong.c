@@ -4,12 +4,13 @@
 #define PONG_HEIGHT 64
 #define PADDLE_WIDTH 2
 #define LEFT_PADDLE_HEIGHT 10
-#define RIGHT_PADDLE_HEIGHT 9
-#define PADDLE_SPEED 2
+#define RIGHT_PADDLE_HEIGHT 10
+#define PADDLE_SPEED 1
 #define BALL_SIZE 2
 #define POINTS_TO_WIN 11
 #define MAX_BALL_SPEED 3
-#define SERVE_DELAY_FRAMES 20
+/* Keep the serve pause short so the first rally visibly starts at once. */
+#define SERVE_DELAY_FRAMES 0
 
 #define LEFT_PADDLE_X 3
 #define RIGHT_PADDLE_X 59
@@ -36,6 +37,7 @@ static int right_score;
 static int game_over;
 static int needs_full_render;
 static GameMode pong_mode;
+static int pending_player_move;
 
 static int clamp_paddle_y(int y) {
   if (y < 0)
@@ -57,7 +59,9 @@ static void serve_ball(int direction, int inherited_dy) {
   ball_x = (PONG_WIDTH - BALL_SIZE) / 2;
   ball_y = (PONG_HEIGHT - BALL_SIZE) / 2;
   ball_dx = direction;
-  ball_dy = inherited_dy;
+  /* Never serve with a zero vertical component: that made the initial ball
+   * look frozen on some displays even though it was moving horizontally. */
+  ball_dy = inherited_dy == 0 ? 1 : inherited_dy;
   ball_speed = 1;
   rally_hits = 0;
   serve_delay = SERVE_DELAY_FRAMES;
@@ -75,6 +79,7 @@ static void reset_match(void) {
   old_ball_x = ball_x;
   old_ball_y = ball_y;
   needs_full_render = 1;
+  pending_player_move = 0;
 }
 
 void pong_init(GameMode mode) {
@@ -92,16 +97,14 @@ int pong_input(int key) {
   /* The interrupt controller maps its two vertical buttons to RIGHT/LEFT.
    * Keep UP/DOWN too, so Pong also works with the normalized arrow input. */
   if (key == BTN_UP || key == BTN_RIGHT) {
-    paddle_y -= PADDLE_SPEED;
-    if (paddle_y < 0)
-      paddle_y = 0;
+    /* Queue movement; pong_update() consumes at most one step per game tick.
+     * This keeps input and the ball/CPU on the same clock. */
+    pending_player_move = -1;
     return GAME_DIRTY;
   }
 
   if (key == BTN_DOWN || key == BTN_LEFT) {
-    paddle_y += PADDLE_SPEED;
-    if (paddle_y > PONG_HEIGHT - LEFT_PADDLE_HEIGHT)
-      paddle_y = PONG_HEIGHT - LEFT_PADDLE_HEIGHT;
+    pending_player_move = 1;
     return GAME_DIRTY;
   }
 
@@ -172,6 +175,12 @@ void pong_update(void) {
     return;
   }
 
+  if (pending_player_move != 0) {
+    old_paddle_y = paddle_y;
+    paddle_y = clamp_paddle_y(paddle_y + pending_player_move * PADDLE_SPEED);
+    pending_player_move = 0;
+  }
+
   old_right_y = right_y;
   /* Only SINGLE uses the CPU. MULTI/LOCAL wait for the second FPGA state. */
   if (pong_mode == SINGLE)
@@ -232,7 +241,15 @@ void pong_mode_menu(void) {
   draw_background(pongMenu);
 }
 
+static void draw_court(void) {
+  fill_rect(LAYER_BG, 0, 0, PONG_WIDTH, PONG_HEIGHT, 0x001);
+  for (int y = 0; y < PONG_HEIGHT; y += 4)
+    fill_rect(LAYER_BG, PONG_WIDTH / 2, y, 1, 2, COLOR_WHITE);
+}
+
 void pong_pause(void) {
+  /* The pause screen clears both layers; redraw the complete court on resume. */
+  needs_full_render = 1;
   cleanLayer(LAYER_BG);
   cleanLayer(LAYER_SPRITE);
   draw_background(pongPause);
@@ -280,7 +297,7 @@ void pong_render(void) {
   if (needs_full_render) {
     cleanLayer(LAYER_BG);
     cleanLayer(LAYER_SPRITE);
-    draw_background(PongScenario);
+    draw_court();
     draw_asset(LAYER_SPRITE, LEFT_PADDLE_X, paddle_y,
                PADDLE_WIDTH, LEFT_PADDLE_HEIGHT, PongPlayer1);
     draw_asset(LAYER_SPRITE, RIGHT_PADDLE_X, right_y,

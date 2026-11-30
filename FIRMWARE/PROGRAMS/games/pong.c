@@ -323,14 +323,20 @@ void pong_game_over(void) {
              PADDLE_WIDTH, RIGHT_PADDLE_HEIGHT, PongPlayer2);
   draw_score();
 
-  if (left_score > right_score)
-    draw_asset(LAYER_SPRITE, LEFT_PADDLE_X - 2, paddle_y - 2, 6, 2,
-               CrownPong);
-  else
-    draw_asset(LAYER_SPRITE, RIGHT_PADDLE_X - 2, right_y - 2, 6, 2,
-               CrownPong);
+  /* Put the crown directly above the winning score, not above the paddle. */
+  if (left_score > right_score) {
+    int score_x = SCORE_LEFT_EDGE - score_number_width(left_score);
+    int crown_x = score_x + (score_number_width(left_score) - 6) / 2;
+    draw_asset(LAYER_SPRITE, crown_x, 0, 6, 2, CrownPong);
+  } else {
+    int score_width = score_number_width(right_score);
+    int crown_x = SCORE_RIGHT_X + (score_width - 6) / 2;
+    draw_asset(LAYER_SPRITE, crown_x, 0, 6, 2, CrownPong);
+  }
 
-  draw_asset(LAYER_SPRITE, 14, 37, 36, 25, PressAtoRestart);
+  /* Center the 36x25 restart prompt in the complete 64x64 display. */
+  draw_asset(LAYER_SPRITE, (PONG_WIDTH - 36) / 2, (PONG_HEIGHT - 25) / 2,
+             36, 25, PressAtoRestart);
 }
 
 void pong_render(void) {

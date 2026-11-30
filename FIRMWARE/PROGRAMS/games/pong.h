@@ -8,3 +8,4 @@ int pong_tick(void);
 void pong_render(void);
 void pong_mode_menu(void);
 void pong_pause(void);
+void pong_game_over(void);

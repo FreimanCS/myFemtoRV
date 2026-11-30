@@ -7,8 +7,10 @@
 #define RIGHT_PADDLE_HEIGHT 10
 #define PADDLE_SPEED 1
 #define BALL_SIZE 2
+#define BALL_SPEED_START 2
+#define BALL_SPEED_FIRST 3
+#define BALL_SPEED_LAST 9
 #define POINTS_TO_WIN 11
-#define MAX_BALL_SPEED 3
 /* Keep the serve pause short so the first rally visibly starts at once. */
 #define SERVE_DELAY_FRAMES 0
 
@@ -30,6 +32,7 @@ static int old_ball_y;
 static int ball_dx;
 static int ball_dy;
 static int ball_speed;
+static int ball_step_remainder;
 static int rally_hits;
 static int serve_delay;
 static int left_score;
@@ -55,14 +58,15 @@ static int clamp_right_y(int y) {
   return y;
 }
 
-static void serve_ball(int direction, int inherited_dy) {
+static void serve_ball(int direction, int inherited_dy, int starting_speed) {
   ball_x = (PONG_WIDTH - BALL_SIZE) / 2;
   ball_y = (PONG_HEIGHT - BALL_SIZE) / 2;
   ball_dx = direction;
   /* Never serve with a zero vertical component: that made the initial ball
    * look frozen on some displays even though it was moving horizontally. */
   ball_dy = inherited_dy == 0 ? 1 : inherited_dy;
-  ball_speed = 1;
+  ball_speed = starting_speed;
+  ball_step_remainder = 0;
   rally_hits = 0;
   serve_delay = SERVE_DELAY_FRAMES;
 }
@@ -73,7 +77,7 @@ static void reset_match(void) {
   game_over = 0;
   paddle_y = (PONG_HEIGHT - LEFT_PADDLE_HEIGHT) / 2;
   right_y = (PONG_HEIGHT - RIGHT_PADDLE_HEIGHT) / 2;
-  serve_ball(1, 0);
+  serve_ball(1, 0, BALL_SPEED_START);
   old_paddle_y = paddle_y;
   old_right_y = right_y;
   old_ball_x = ball_x;
@@ -142,8 +146,12 @@ static int bounce_angle(int paddle_y, int paddle_height) {
 
 static void accelerate_rally(void) {
   rally_hits++;
-  if (rally_hits % 3 == 0 && ball_speed < MAX_BALL_SPEED)
-    ball_speed++;
+  if (rally_hits % 3 == 0 && ball_speed < BALL_SPEED_LAST) {
+    if (ball_speed == BALL_SPEED_START)
+      ball_speed = BALL_SPEED_FIRST;
+    else
+      ball_speed += BALL_SPEED_FIRST;
+  }
 }
 
 static void score_point(int direction) {
@@ -155,7 +163,7 @@ static void score_point(int direction) {
     right_score++;
 
   /* Every point starts the next rally at the slowest speed. */
-  ball_speed = 1;
+  ball_speed = BALL_SPEED_FIRST;
   rally_hits = 0;
 
   if (left_score >= POINTS_TO_WIN || right_score >= POINTS_TO_WIN) {
@@ -163,7 +171,7 @@ static void score_point(int direction) {
     return;
   }
 
-  serve_ball(direction, inherited_dy);
+  serve_ball(direction, inherited_dy, BALL_SPEED_FIRST);
 }
 
 void pong_update(void) {
@@ -189,7 +197,19 @@ void pong_update(void) {
   old_ball_x = ball_x;
   old_ball_y = ball_y;
 
-  ball_x += ball_dx * ball_speed;
+  /* Speeds are quarter-pixels per tick: 0.50 initially, then 0.75,
+   * 1.50 and 2.25. The remainder keeps the fractional motion smooth. */
+  if (ball_dx > 0) {
+    ball_step_remainder += ball_speed;
+    ball_x += ball_step_remainder / 4;
+    ball_step_remainder %= 4;
+  } else {
+    ball_step_remainder -= ball_speed;
+    while (ball_step_remainder < 0) {
+      ball_x--;
+      ball_step_remainder += 4;
+    }
+  }
   ball_y += ball_dy;
 
   if (ball_y <= 0) {
@@ -291,6 +311,26 @@ static void draw_score(void) {
             TRANSPARENT);
   draw_score_number(left_score, left_x);
   draw_score_number(right_score, SCORE_RIGHT_X);
+}
+
+void pong_game_over(void) {
+  cleanLayer(LAYER_BG);
+  cleanLayer(LAYER_SPRITE);
+  draw_court();
+  draw_asset(LAYER_SPRITE, LEFT_PADDLE_X, paddle_y,
+             PADDLE_WIDTH, LEFT_PADDLE_HEIGHT, PongPlayer1);
+  draw_asset(LAYER_SPRITE, RIGHT_PADDLE_X, right_y,
+             PADDLE_WIDTH, RIGHT_PADDLE_HEIGHT, PongPlayer2);
+  draw_score();
+
+  if (left_score > right_score)
+    draw_asset(LAYER_SPRITE, LEFT_PADDLE_X - 2, paddle_y - 2, 6, 2,
+               CrownPong);
+  else
+    draw_asset(LAYER_SPRITE, RIGHT_PADDLE_X - 2, right_y - 2, 6, 2,
+               CrownPong);
+
+  draw_asset(LAYER_SPRITE, 14, 37, 36, 25, PressAtoRestart);
 }
 
 void pong_render(void) {

@@ -23,7 +23,7 @@ static const GameOps games[GAMES_COUNT] = {
     [SNAKE] = {0, 0, 0, 0, 0, 0, 0},
     [SPACE_INVADERS] = {0, 0, 0, 0, 0, 0, 0},
     [PONG] = {pong_init, pong_input, pong_tick, pong_render, pong_mode_menu,
-              pong_pause, 0},
+              pong_pause, pong_game_over},
 };
 
 int8_t gameIndex = 0;

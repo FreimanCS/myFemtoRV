@@ -10,7 +10,7 @@
 #define BALL_SPEED_START 2
 #define BALL_SPEED_FIRST 3
 #define BALL_SPEED_LAST 9
-#define POINTS_TO_WIN 11
+#define POINTS_TO_WIN 12
 /* Keep the serve pause short so the first rally visibly starts at once. */
 #define SERVE_DELAY_FRAMES 0
 
@@ -18,7 +18,7 @@
 #define RIGHT_PADDLE_X 59
 #define SCORE_LEFT_EDGE 27
 #define SCORE_RIGHT_X 37
-#define SCORE_Y 2
+#define SCORE_Y 3
 #define SCORE_DIGIT_HEIGHT 9
 
 static int paddle_y;

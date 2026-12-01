@@ -33,7 +33,6 @@ module hub75 #(
   wire [5:0] row_top;
   wire [5:0] row_bottom;
   wire [4:0] pwm_level;
-  wire latch_cycle;
 
   assign addr = display_row;
 
@@ -44,7 +43,6 @@ module hub75 #(
       .scan_row(scan_row),
       .addr_out(display_row),
       .pwm_level(pwm_level),
-      .latch_cycle(latch_cycle),
       .row_top(row_top),
       .row_bottom(row_bottom)
   );
@@ -92,7 +90,7 @@ module hub75 #(
   delay_unit DU (
       .clk(clk),
       .rst(rst),
-      .latch_cycle(latch_cycle),
+      .col(col),
       .clk_out(clk_out),
       .latch(latch),
       .oe(oe)

@@ -34,7 +34,7 @@ static const int8_t FORMAS[TETRIS_PIEZAS][4][4][2] = {
 
 /* Cuadros por fila segun el nivel (a unos 33 cuadros por segundo). */
 static const uint8_t GRAVEDAD[TETRIS_NIVEL_MAX + 1] = {
-    12, 10, 9, 8, 7, 6, 5, 4, 3, 3, 2, 2, 2, 1, 1, 1};
+    60, 50, 42, 35, 29, 24, 20, 16, 13, 10, 8, 6, 5, 4, 3, 2};
 
 /* Puntos base por 1, 2, 3 y 4 lineas (se multiplican por nivel + 1). */
 static const uint16_t PUNTOS_LINEAS[5] = {0, 40, 100, 300, 1200};

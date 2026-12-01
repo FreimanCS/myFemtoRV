@@ -13,6 +13,7 @@
 #define BTN_COUNT 4
 #define QSIZE 16
 #define GAME_TICK_MS 20
+#define TETRIS_TICK_MS 2
 
 int bg_menu = 0;
 static uint8_t game_inited = 0;
@@ -231,7 +232,7 @@ static void handle_time(void) {
   uint64_t now = milliseconds();
   if (now < next_ms)
     return;
-  next_ms = now + GAME_TICK_MS;
+  next_ms = now + (gameIndex == TETRIS ? TETRIS_TICK_MS : GAME_TICK_MS);
 
   dirty = 1;
   apply_game_status(games[gameIndex].tick());

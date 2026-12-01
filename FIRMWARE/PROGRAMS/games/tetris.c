@@ -15,8 +15,6 @@ static GameMode tetris_mode;
 static uint8_t pending_move;
 static uint8_t pending_rotate;
 static uint8_t pending_drop;
-static uint8_t tetris_paused;
-static uint64_t next_tick;
 
 static const uint16_t *const block_assets[TETRIS_PIEZAS] = {
     BloqueI, BloqueO, BloqueT, BloqueS, BloqueZ, BloqueJ, BloqueL};
@@ -179,15 +177,15 @@ void tetris_init(GameMode mode) {
   pending_move = 0;
   pending_rotate = 0;
   pending_drop = 0;
-  tetris_paused = 0;
-  next_tick = milliseconds() + TETRIS_TICK_MS;
 }
 
 int tetris_input(int key) {
-  /* The board exposes A/B/left/right. B is pause; leaving the game is
-   * available from the pause screen, while gravity remains automatic. */
-  if (key == BTN_B)
-    return GAME_REQ_PAUSE;
+  /* A and B rotate in opposite directions. Gravity is automatic; the shared
+   * game tick is responsible for advancing the piece every 20 ms. */
+  if (key == BTN_B) {
+    pending_rotate = 2;
+    return GAME_DIRTY;
+  }
   if (key == BTN_LEFT)
     pending_move = 1;
   else if (key == BTN_RIGHT)
@@ -205,14 +203,12 @@ int tetris_tick(void) {
   EntradaTetris input = {0, 0, 0, 0, 0, 0};
   if (tetris.juego_terminado)
     return GAME_REQ_OVER;
-  if (milliseconds() < next_tick)
-    return GAME_OK;
-  next_tick = milliseconds() + TETRIS_TICK_MS;
   if (pending_move == 1) input.izquierda = 1;
   if (pending_move == 2) input.derecha = 1;
   if (pending_move == 3) input.abajo = 1;
   input.caida_directa = pending_drop;
-  input.rotar_der = pending_rotate;
+  input.rotar_der = pending_rotate == 1;
+  input.rotar_izq = pending_rotate == 2;
   pending_move = 0;
   pending_drop = 0;
   pending_rotate = 0;

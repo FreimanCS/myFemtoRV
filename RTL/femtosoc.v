@@ -44,7 +44,7 @@
 module femtosoc(
 
 `ifdef NRV_IO_BUTTONS
-    input [5:0] BUTTONS,
+    input [6:0] BUTTONS,
 `endif
 
 `ifdef NRV_IO_HUB75
@@ -369,7 +369,7 @@ HardwareConfig hwconfig(
   wire buttons_irq;
   wire [31:0] buttons_rdata;
 
-  Buttons #(.NBTN(4)) buttons (
+  Buttons #(.NBTN(7)) buttons (
     .clk(clk),
     .sel(io_word_address[IO_BUTTONS_bit]),
     .rstrb(io_rstrb),

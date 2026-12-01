@@ -10,7 +10,7 @@
 #include <stdint.h>
 
 #define GAMES_COUNT 6
-#define BTN_COUNT 6
+#define BTN_COUNT 7
 #define QSIZE 16
 #define GAME_TICK_MS 20
 #define TETRIS_TICK_MS 2
@@ -40,7 +40,7 @@ static volatile uint8_t q_head = 0;
 static volatile uint8_t q_tail = 0;
 
 static const uint8_t bit_to_key[BTN_COUNT] = {
-    BTN_A, BTN_B, BTN_RIGHT, BTN_LEFT, BTN_UP, BTN_DOWN};
+    BTN_A, BTN_B, BTN_RIGHT, BTN_LEFT, BTN_UP, BTN_DOWN, BTN_START};
 
 void __attribute__((interrupt)) isr(void) {
   unsigned int p = IO_IN(IO_BUTTONS);
@@ -133,7 +133,7 @@ void update_index_pos(void) {
 static void handle_key(int key) {
   switch (screen) {
   case WATING:
-    if (key == BTN_A) {
+    if (key == BTN_A || key == BTN_START) {
       enter_screen(GAMES_MENU);
     }
     break;
@@ -163,15 +163,18 @@ static void handle_key(int key) {
 
   case MODE_SELECTOR:
     switch (key) {
+    case BTN_DOWN:
+    case BTN_RIGHT:
+      modeIndex = (modeIndex + 1) % NUM_MODES;
+      dirty = 1;
+      break;
+    case BTN_LEFT:
     case BTN_UP:
       modeIndex = (modeIndex + NUM_MODES - 1) % NUM_MODES;
       dirty = 1;
       break;
-    case BTN_DOWN:
-      modeIndex = (modeIndex + 1) % NUM_MODES;
-      dirty = 1;
-      break;
     case BTN_A:
+    case BTN_START:
       selectedMode = (GameMode)modeIndex;
       game_inited = 0;
       enter_screen(GAME);
@@ -262,13 +265,14 @@ void render(void) {
   case MODE_SELECTOR: {
     /* The supplied game-menu artwork places the three mode labels near the
      * top; keep the arrow on the label baseline instead of below the menu. */
-    const int row_y[NUM_MODES] = {27, 35, 43};
+    const int row_y[NUM_MODES] = {32, 41, 50};
     static int8_t old_arrow_y = 32;
 
     if (bg_menu == 0) {
-      draw_background(menu_asset_for(gameIndex));
       if (games[gameIndex].draw_mode_bg)
         games[gameIndex].draw_mode_bg();
+      else
+        draw_background(menu_asset_for(gameIndex));
       old_arrow_y = row_y[modeIndex];
       bg_menu = 1;
     }

@@ -30,7 +30,7 @@ module femtoRV32_bench(
 `endif
 
 `ifdef NRV_IO_BUTTONS
-    input [5:0] BUTTONS,
+    input [6:0] BUTTONS,
 `endif
 
 `ifdef NRV_IO_UART
@@ -62,7 +62,7 @@ module femtoRV32_bench();
 `endif
 
 `ifdef NRV_IO_BUTTONS
-    wire [5:0] BUTTONS;
+    wire [6:0] BUTTONS;
 `endif
 
 `ifdef NRV_IO_UART

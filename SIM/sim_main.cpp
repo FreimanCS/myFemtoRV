@@ -16,7 +16,7 @@ struct KeyBinding {
 
 constexpr KeyBinding kBindings[] = {
     {GLFW_KEY_Z, 0u},      // BTN_A
-    {GLFW_KEY_S, 0u},      // START alias for BTN_A in the firmware flow
+    {GLFW_KEY_S, 6u},      // BTN_START
     {GLFW_KEY_X, 1u},      // BTN_B
     {GLFW_KEY_RIGHT, 2u},  // BTN_RIGHT
     {GLFW_KEY_LEFT, 3u},   // BTN_LEFT

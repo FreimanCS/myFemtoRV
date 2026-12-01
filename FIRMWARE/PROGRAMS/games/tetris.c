@@ -182,6 +182,8 @@ void tetris_init(GameMode mode) {
 int tetris_input(int key) {
   /* A and B rotate in opposite directions. Gravity is automatic; the shared
    * game tick is responsible for advancing the piece every 20 ms. */
+  if (key == BTN_START)
+    return GAME_REQ_PAUSE;
   if (key == BTN_B) {
     pending_rotate = 2;
     return GAME_DIRTY;
@@ -257,5 +259,7 @@ void tetris_game_over(void) {
 }
 
 void tetris_mode_menu(void) {
-  /* The main menu artwork is already drawn by the shared screen renderer. */
+  cleanLayer(LAYER_BG);
+  cleanLayer(LAYER_SPRITE);
+  draw_background(MenuTetris);
 }

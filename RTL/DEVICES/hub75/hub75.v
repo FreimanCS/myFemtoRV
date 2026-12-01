@@ -34,6 +34,12 @@ module hub75 #(
   wire [5:0] row_bottom;
   wire [4:0] pwm_level;
 
+  /* display_row is the address currently held on the panel.  At the first
+   * column of a line it is updated from scan_row, so use scan_row for that
+   * one memory read; otherwise the first pixel of every line comes from the
+   * previous row and the rest comes from the new row. */
+  wire [4:0] row_select = (col == 0) ? scan_row : display_row;
+
   assign addr = display_row;
 
   scan_counter SC (
@@ -51,8 +57,10 @@ module hub75 #(
   // here wrapped column 63 into column 0 and made the right edge appear on
   // the left side of the display.
   wire [5:0] col_rd = col;
-  wire [11:0] addr_top = {row_top, col_rd};
-  wire [11:0] addr_bottom = {row_bottom, col_rd};
+  wire [5:0] selected_row = {1'b0, row_select};
+  wire [5:0] selected_bottom_row = {1'b1, row_select};
+  wire [11:0] addr_top = {selected_row, col_rd};
+  wire [11:0] addr_bottom = {selected_bottom_row, col_rd};
 
   wire [(3*COLOR_BITS)-1:0] pix_top;
   wire [(3*COLOR_BITS)-1:0] pix_bottom;

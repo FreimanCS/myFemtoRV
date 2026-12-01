@@ -33,6 +33,7 @@ module hub75 #(
   wire [5:0] row_top;
   wire [5:0] row_bottom;
   wire [4:0] pwm_level;
+  wire latch_cycle;
 
   assign addr = display_row;
 
@@ -43,6 +44,7 @@ module hub75 #(
       .scan_row(scan_row),
       .addr_out(display_row),
       .pwm_level(pwm_level),
+      .latch_cycle(latch_cycle),
       .row_top(row_top),
       .row_bottom(row_bottom)
   );
@@ -51,15 +53,8 @@ module hub75 #(
   // here wrapped column 63 into column 0 and made the right edge appear on
   // the left side of the display.
   wire [5:0] col_rd = col;
-  /* At col==0 the panel still holds the previous row address while the
-   * first pixel is fetched.  Use that same address for only this pixel;
-   * otherwise the leftmost column appears one row below the rest. */
-  wire [5:0] first_row_top = {1'b0, display_row};
-  wire [5:0] first_row_bottom = {1'b1, display_row};
-  wire [5:0] read_row_top = (col == 0) ? first_row_top : row_top;
-  wire [5:0] read_row_bottom = (col == 0) ? first_row_bottom : row_bottom;
-  wire [11:0] addr_top = {read_row_top, col_rd};
-  wire [11:0] addr_bottom = {read_row_bottom, col_rd};
+  wire [11:0] addr_top = {row_top, col_rd};
+  wire [11:0] addr_bottom = {row_bottom, col_rd};
 
   wire [(3*COLOR_BITS)-1:0] pix_top;
   wire [(3*COLOR_BITS)-1:0] pix_bottom;
@@ -97,7 +92,7 @@ module hub75 #(
   delay_unit DU (
       .clk(clk),
       .rst(rst),
-      .col(col),
+      .latch_cycle(latch_cycle),
       .clk_out(clk_out),
       .latch(latch),
       .oe(oe)

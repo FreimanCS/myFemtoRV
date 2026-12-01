@@ -1,7 +1,7 @@
 module delay_unit (
     input  wire clk,
     input  wire rst,
-    input  wire [5:0] col,
+    input  wire latch_cycle,
 
     output wire clk_out,
     output reg latch,
@@ -15,17 +15,10 @@ module delay_unit (
             latch <= 0;
             oe    <= 1;
         end else begin
-            latch <= 0;
-            oe    <= 0;
-
-            // Latch al inicio de línea
-            if (col == 0) begin
-                latch <= 1;
-                oe    <= 1;
-            end
-            else if (col == 63) begin
-                oe <= 1;
-            end
+            /* The scan counter provides a dedicated latch-only cycle after
+             * column 63.  No column-based compensation is needed here. */
+            latch <= latch_cycle;
+            oe    <= latch_cycle;
         end
     end
 endmodule

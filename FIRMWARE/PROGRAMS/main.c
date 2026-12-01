@@ -259,7 +259,9 @@ void render(void) {
   }
 
   case MODE_SELECTOR: {
-    const int row_y[NUM_MODES] = {32, 41, 50};
+    /* The supplied game-menu artwork places the three mode labels near the
+     * top; keep the arrow on the label baseline instead of below the menu. */
+    const int row_y[NUM_MODES] = {19, 27, 35};
     static int8_t old_arrow_y = 32;
 
     if (bg_menu == 0) {

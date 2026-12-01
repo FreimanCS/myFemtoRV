@@ -10,6 +10,8 @@
 #define TETRIS_TICK_MS 20
 
 static EstadoTetris tetris;
+static EstadoTetris tetris_p2;
+static GameMode tetris_mode;
 static uint8_t pending_move;
 static uint8_t pending_rotate;
 static uint8_t pending_drop;
@@ -100,9 +102,80 @@ static void draw_next(void) {
                block_assets[tetris.siguiente]);
 }
 
+static const uint32_t dual_colors[TETRIS_PIEZAS] = {
+    0x0FF, 0xFF0, 0xF0F, 0x0F0, 0xF00, 0x08F, 0xF80};
+
+static void draw_dual_square(int x, int y, uint32_t color) {
+  fill_rect(LAYER_SPRITE, x, y, 2, 2, color);
+}
+
+static void draw_dual_piece(const EstadoTetris *e, int board_x,
+                            uint32_t color) {
+  const int8_t *shape = tetris_forma(e->tipo, e->rot);
+  int i;
+  for (i = 0; i < 4; i++) {
+    int col = e->px + shape[2 * i];
+    int row = e->py + shape[2 * i + 1] - TETRIS_FILAS_OCULTAS;
+    if (row >= 0 && row < TETRIS_FILAS)
+      draw_dual_square(board_x + col * 2, 14 + row * 2, color);
+  }
+}
+
+static void draw_dual_board(const EstadoTetris *e, int board_x) {
+  int row, col;
+  fill_rect(LAYER_BG, board_x - 1, 13, 22, 42, 0x333);
+  fill_rect(LAYER_BG, board_x, 14, 20, 40, 0x001);
+  for (row = 0; row < TETRIS_FILAS; row++)
+    for (col = 0; col < TETRIS_COLUMNAS; col++) {
+      uint8_t cell = tetris_celda(e, col, row);
+      if (cell)
+        draw_dual_square(board_x + col * 2, 14 + row * 2,
+                         dual_colors[cell - 1]);
+    }
+  if (!e->juego_terminado) {
+    int shadow = tetris_sombra_py(e);
+    if (shadow != e->py) {
+      const int8_t *shape = tetris_forma(e->tipo, e->rot);
+      for (int i = 0; i < 4; i++) {
+        int col = e->px + shape[2 * i];
+        int row = shadow + shape[2 * i + 1] - TETRIS_FILAS_OCULTAS;
+        if (row >= 0 && row < TETRIS_FILAS)
+          draw_dual_square(board_x + col * 2, 14 + row * 2, 0x225);
+      }
+    }
+    draw_dual_piece(e, board_x, dual_colors[e->tipo]);
+  }
+}
+
+static void draw_dual_next(const EstadoTetris *e, int x) {
+  const int8_t *shape = tetris_forma(e->siguiente, 0);
+  fill_rect(LAYER_SPRITE, x, 2, 8, 8, 0x333);
+  fill_rect(LAYER_SPRITE, x + 1, 3, 6, 6, COLOR_BLACK);
+  for (int i = 0; i < 4; i++) {
+    int col = shape[2 * i];
+    int row = shape[2 * i + 1];
+    if (col < 4 && row < 4)
+      draw_dual_square(x + 1 + col * 2, 3 + row * 2,
+                       dual_colors[e->siguiente]);
+  }
+}
+
+static void draw_dual_game(void) {
+  cleanLayer(LAYER_SPRITE);
+  fill_rect(LAYER_BG, 0, 0, 64, 64, COLOR_BLACK);
+  draw_dual_next(&tetris, 23);
+  draw_dual_next(&tetris_p2, 33);
+  draw_dual_board(&tetris, 1);
+  draw_dual_board(&tetris_p2, 41);
+  draw_number(23, 11, tetris.puntaje > 999 ? 999 : tetris.puntaje, 3);
+  draw_number(33, 11, tetris_p2.puntaje > 999 ? 999 : tetris_p2.puntaje, 3);
+}
+
 void tetris_init(GameMode mode) {
-  (void)mode;
+  tetris_mode = mode;
   tetris_inicializar(&tetris, (uint32_t)milliseconds());
+  if (tetris_mode != SINGLE)
+    tetris_inicializar(&tetris_p2, (uint32_t)milliseconds() + 0x13579u);
   pending_move = 0;
   pending_rotate = 0;
   pending_drop = 0;
@@ -144,10 +217,19 @@ int tetris_tick(void) {
   pending_drop = 0;
   pending_rotate = 0;
   tetris_actualizar(&tetris, input);
-  return tetris.juego_terminado ? GAME_REQ_OVER : GAME_DIRTY;
+  if (tetris_mode != SINGLE)
+    tetris_actualizar(&tetris_p2, input);
+  return (tetris.juego_terminado ||
+          (tetris_mode != SINGLE && tetris_p2.juego_terminado))
+             ? GAME_REQ_OVER
+             : GAME_DIRTY;
 }
 
 void tetris_render(void) {
+  if (tetris_mode != SINGLE) {
+    draw_dual_game();
+    return;
+  }
   cleanLayer(LAYER_SPRITE);
   draw_board();
   draw_next();
@@ -157,9 +239,13 @@ void tetris_render(void) {
 }
 
 void tetris_pause(void) {
-  cleanLayer(LAYER_SPRITE);
-  draw_board();
-  draw_next();
+  if (tetris_mode != SINGLE)
+    draw_dual_game();
+  else {
+    cleanLayer(LAYER_SPRITE);
+    draw_board();
+    draw_next();
+  }
   fill_rect(LAYER_SPRITE, 8, 25, 48, 14, COLOR_BLUE);
   fill_rect(LAYER_SPRITE, 10, 27, 44, 10, COLOR_BLACK);
   draw_number(22, 30, 0, 1);

@@ -246,10 +246,17 @@ void render(void) {
     draw_background(newWaitingScreen);
     break;
 
-  case GAMES_MENU:
-    /* The supplied 64x64 artwork replaces the old maintenance carousel. */
-    draw_background(menu_asset_for(gameIndex));
+  case GAMES_MENU: {
+    /* Keep the original scrolling game carousel and square selector. */
+    int item_w = 26;
+    int step_x = 28;
+    int item_center_x = gameIndex * step_x + item_w / 2;
+    int menu_x = 32 - item_center_x;
+
+    draw_asset(LAYER_BG, menu_x, 20, 166, 26, LateralMenuGamer166x26);
+    update_index_pos();
     break;
+  }
 
   case MODE_SELECTOR: {
     const int row_y[NUM_MODES] = {32, 41, 50};

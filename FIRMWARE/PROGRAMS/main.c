@@ -1,7 +1,9 @@
 #include "assets.c"
 #include "assets.h"
+#include "menu_assets.h"
 #include "games/pong.c"
 #include "games/pong.h"
+#include "games/tetris.c"
 #include "games/roadFigthers.c"
 #include "games/roadFigthers.h"
 #include "include/hub75.h"
@@ -18,7 +20,8 @@ static uint8_t game_inited = 0;
 
 static const GameOps games[GAMES_COUNT] = {
     [ROADF] = {roadF_init, roadF_input, 0, roadF_render, roadF_mode_menu, 0, 0},
-    [TETRIS] = {0, 0, 0, 0, 0, 0, 0},
+    [TETRIS] = {tetris_init, tetris_input, tetris_tick, tetris_render,
+                 tetris_mode_menu, tetris_pause, tetris_game_over},
     [BREAKOUT] = {0, 0, 0, 0, 0, 0, 0},
     [SNAKE] = {0, 0, 0, 0, 0, 0, 0},
     [SPACE_INVADERS] = {0, 0, 0, 0, 0, 0, 0},
@@ -57,6 +60,18 @@ static int key_pop(void) {
   int key = key_queue[q_tail];
   q_tail = (q_tail + 1) & (QSIZE - 1);
   return key;
+}
+
+static const uint16_t *menu_asset_for(int index) {
+  switch (index) {
+  case TETRIS: return MenuTetris;
+  case BREAKOUT: return MenuBreakout;
+  case SNAKE: return MenuSnake;
+  case SPACE_INVADERS: return MenuSpaceInvaders;
+  case PONG: return PongPlaying;
+  case ROADF: return MenuRoadFighter;
+  default: return GameSelector;
+  }
 }
 
 static void enter_screen(enum SCREEN next) {
@@ -228,31 +243,22 @@ void render(void) {
 
   switch (screen) {
   case WATING:
-    draw_background(waitingScreen);
+    draw_background(newWaitingScreen);
     break;
 
-  case GAMES_MENU: {
-    int item_w = 26;
-    int step_x = 28;
-    int item_center_x = gameIndex * step_x + item_w / 2;
-    int menu_x = 32 - item_center_x;
-
-    draw_asset(LAYER_BG, menu_x, 20, 166, 26, LateralMenuGamer166x26);
-    update_index_pos();
+  case GAMES_MENU:
+    /* The supplied 64x64 artwork replaces the old maintenance carousel. */
+    draw_background(menu_asset_for(gameIndex));
     break;
-  }
 
   case MODE_SELECTOR: {
     const int row_y[NUM_MODES] = {32, 41, 50};
     static int8_t old_arrow_y = 32;
 
     if (bg_menu == 0) {
-      if (games[gameIndex].draw_mode_bg) {
+      draw_background(menu_asset_for(gameIndex));
+      if (games[gameIndex].draw_mode_bg)
         games[gameIndex].draw_mode_bg();
-      } else {
-        cleanLayer(LAYER_BG);
-        draw_background(underCostruction);
-      }
       old_arrow_y = row_y[modeIndex];
       bg_menu = 1;
     }

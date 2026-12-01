@@ -265,7 +265,12 @@ void render(void) {
   case MODE_SELECTOR: {
     /* The supplied game-menu artwork places the three mode labels near the
      * top; keep the arrow on the label baseline instead of below the menu. */
-    const int row_y[NUM_MODES] = {32, 41, 50};
+    /* Pong's original artwork uses rows 32/41/50.  The supplied Tetris
+     * artwork starts its labels five pixels higher, so use its own baselines
+     * rather than drawing the cursor below the text. */
+    const int pong_row_y[NUM_MODES] = {32, 41, 50};
+    const int artwork_row_y[NUM_MODES] = {27, 36, 44};
+    const int *row_y = gameIndex == PONG ? pong_row_y : artwork_row_y;
     static int8_t old_arrow_y = 32;
 
     if (bg_menu == 0) {

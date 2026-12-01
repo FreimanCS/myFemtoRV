@@ -47,7 +47,10 @@ module hub75 #(
       .row_bottom(row_bottom)
   );
 
-  wire [5:0] col_rd = col - 6'd1;
+  // The panel samples the column currently being shifted.  Subtracting one
+  // here wrapped column 63 into column 0 and made the right edge appear on
+  // the left side of the display.
+  wire [5:0] col_rd = col;
   wire [11:0] addr_top = {row_top, col_rd};
   wire [11:0] addr_bottom = {row_bottom, col_rd};
 

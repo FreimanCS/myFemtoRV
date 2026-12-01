@@ -34,11 +34,9 @@ module hub75 #(
   wire [5:0] row_bottom;
   wire [4:0] pwm_level;
 
-  /* display_row is the address currently held on the panel.  At the first
-   * column of a line it is updated from scan_row, so use scan_row for that
-   * one memory read; otherwise the first pixel of every line comes from the
-   * previous row and the rest comes from the new row. */
-  wire [4:0] row_select = (col == 0) ? scan_row : display_row;
+  /* scan_row stays constant while all 64 pixels of a line are shifted.
+   * The counter advances it only after column 63 has been sampled. */
+  wire [4:0] row_select = scan_row;
 
   assign addr = display_row;
 

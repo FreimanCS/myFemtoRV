@@ -21,20 +21,20 @@ module scan_counter #(
             pwm_level <= 0;
         end else begin
             col <= col + 1;
-                if (col == 63) begin
+            if (col == 63) begin
                 col <= 0;
-                /* Advance the row after the last pixel has been sampled.
-                 * Advancing at col==0 mixed the previous and next rows in
-                 * the synchronous panel RAM. */
+            end
+
+            if (col == 0) begin
+                addr_out <= scan_row;
+            end
+
+            if (col == 0) begin
                 scan_row <= scan_row + 1;
                 if (scan_row == 31) begin
                     scan_row <= 0;
                     pwm_level <= pwm_level + 1;
                 end
-            end
-
-            if (col == 0) begin
-                addr_out <= scan_row;
             end
         end
     end

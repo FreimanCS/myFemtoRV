@@ -44,7 +44,7 @@
 module femtosoc(
 
 `ifdef NRV_IO_BUTTONS
-    input [3:0] BUTTONS,
+    input [5:0] BUTTONS,
 `endif
 
 `ifdef NRV_IO_HUB75

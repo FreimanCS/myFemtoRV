@@ -10,7 +10,7 @@
 #include <stdint.h>
 
 #define GAMES_COUNT 6
-#define BTN_COUNT 4
+#define BTN_COUNT 6
 #define QSIZE 16
 #define GAME_TICK_MS 20
 #define TETRIS_TICK_MS 2
@@ -39,8 +39,8 @@ static volatile uint8_t key_queue[QSIZE];
 static volatile uint8_t q_head = 0;
 static volatile uint8_t q_tail = 0;
 
-static const uint8_t bit_to_key[BTN_COUNT] = { BTN_A,    BTN_B,
-                                              BTN_RIGHT, BTN_LEFT};
+static const uint8_t bit_to_key[BTN_COUNT] = {
+    BTN_A, BTN_B, BTN_RIGHT, BTN_LEFT, BTN_UP, BTN_DOWN};
 
 void __attribute__((interrupt)) isr(void) {
   unsigned int p = IO_IN(IO_BUTTONS);

@@ -111,8 +111,10 @@ void tetris_init(GameMode mode) {
 }
 
 int tetris_input(int key) {
+  /* The board exposes A/B/left/right. B is pause; leaving the game is
+   * available from the pause screen, while gravity remains automatic. */
   if (key == BTN_B)
-    return GAME_EXIT_MODE;
+    return GAME_REQ_PAUSE;
   if (key == BTN_LEFT)
     pending_move = 1;
   else if (key == BTN_RIGHT)
@@ -156,6 +158,8 @@ void tetris_render(void) {
 
 void tetris_pause(void) {
   cleanLayer(LAYER_SPRITE);
+  draw_board();
+  draw_next();
   fill_rect(LAYER_SPRITE, 8, 25, 48, 14, COLOR_BLUE);
   fill_rect(LAYER_SPRITE, 10, 27, 44, 10, COLOR_BLACK);
   draw_number(22, 30, 0, 1);

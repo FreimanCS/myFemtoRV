@@ -180,8 +180,8 @@ void tetris_init(GameMode mode) {
 }
 
 int tetris_input(int key) {
-  /* A and B rotate in opposite directions. Gravity is automatic; the shared
-   * game tick is responsible for advancing the piece every 20 ms. */
+  /* A/B rotate in opposite directions. UP hard-drops, DOWN soft-drops,
+   * LEFT/RIGHT move, and START opens the pause screen. */
   if (key == BTN_START)
     return GAME_REQ_PAUSE;
   if (key == BTN_B) {

@@ -94,26 +94,24 @@ void pong_init(GameMode mode) {
 }
 
 int pong_input(int key) {
-  /* B always returns to the previous menu; it is never a game control. */
+  /* START opens the pause screen. B returns to the mode selector. */
+  if (key == BTN_START)
+    return GAME_REQ_PAUSE;
   if (key == BTN_B)
     return GAME_EXIT_MODE;
 
-  /* The interrupt controller maps its two vertical buttons to RIGHT/LEFT.
-   * Keep UP/DOWN too, so Pong also works with the normalized arrow input. */
-  if (key == BTN_UP || key == BTN_RIGHT) {
+  /* Pong uses the vertical arrow keys for the left paddle. */
+  if (key == BTN_UP) {
     /* Queue movement; pong_update() consumes at most one step per game tick.
      * This keeps input and the ball/CPU on the same clock. */
     pending_player_move = -1;
     return GAME_DIRTY;
   }
 
-  if (key == BTN_DOWN || key == BTN_LEFT) {
+  if (key == BTN_DOWN) {
     pending_player_move = 1;
     return GAME_DIRTY;
   }
-
-  if (key == BTN_A)
-    return GAME_REQ_PAUSE;
 
   return GAME_OK;
 }

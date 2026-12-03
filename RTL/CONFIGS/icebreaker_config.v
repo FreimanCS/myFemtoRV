@@ -1,5 +1,3 @@
-// Default femtosoc configuration file for IceStick
-
 `define NRV_NEGATIVE_RESET
 /************************* Devices **********************************************************************************/
 

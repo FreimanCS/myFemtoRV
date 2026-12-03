@@ -23,17 +23,8 @@ module HardwareConfig(
    
 // configured devices
 localparam NRV_DEVICES = 0
-`ifdef NRV_IO_LEDS
-   | (1 << IO_LEDS_bit)			 
-`endif			    
 `ifdef NRV_IO_UART
    | (1 << IO_UART_DAT_bit) | (1 << IO_UART_CNTL_bit)
-`endif			    
-`ifdef NRV_IO_SSD1351_1331
-   | (1 << IO_SSD1351_CNTL_bit) | (1 << IO_SSD1351_CMD_bit) | (1 << IO_SSD1351_DAT_bit)  
-`endif			    
-`ifdef NRV_IO_MAX7219     
-   | (1 << IO_MAX7219_DAT_bit) 
 `endif			    
 `ifdef NRV_IO_HUB75
    | (1 << IO_HUB75_bit) 
@@ -44,15 +35,9 @@ localparam NRV_DEVICES = 0
 `ifdef NRV_MAPPED_SPI_FLASH
    | (1 << IO_MAPPED_SPI_FLASH_bit) 			 
 `endif			    
-`ifdef NRV_IO_SDCARD
-   | (1 << IO_SDCARD_bit) 			 			 
-`endif			    
 `ifdef NRV_IO_BUTTONS
    | (1 << IO_BUTTONS_bit) 			 			 			 
 `endif 
-`ifdef NRV_IO_FGA
-   | (1 << IO_FGA_CNTL_bit) | (1 << IO_FGA_DAT_bit)
-`endif			 
 ;
    
    assign rdata = sel_memory  ? `NRV_RAM  :

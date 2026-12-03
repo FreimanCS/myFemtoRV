@@ -27,3 +27,4 @@ femtosoc.txt
 FIRMWARE/config.mk
 TOOLS/environment.yml
 TOOLS/requirements.txt
+*obj_dir*/

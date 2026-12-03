@@ -31,8 +31,7 @@ set_io  r1 3
 set_io  g1 48
 set_io  b1 46
 
-# Button
-set_io -pullup yes BUTTONS[0] 27
-set_io -pullup yes BUTTONS[1] 26
-set_io -pullup yes BUTTONS[2] 25
-set_io -pullup yes BUTTONS[3] 23
+# NES
+set_io nes_latch  27
+set_io nes_clock  26
+set_io -pullup yes nes_data 25

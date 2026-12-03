@@ -17,6 +17,16 @@
 `include "DEVICES/MappedSPIFlash.v" // Idem, but mapped in memory
 `include "DEVICES/Buttons.v"        // Driver for the buttons
 `include "DEVICES/HardwareConfig.v" // Constant registers to query hardware config.
+// nes
+`include "DEVICES/nes/nes_bit_counter.v"
+`include "DEVICES/nes/nes_driver.v"
+`include "DEVICES/nes/nes_fsm.v"
+`include "DEVICES/nes/nes_notify.v"
+`include "DEVICES/nes/nes_shift_reg.v"
+`include "DEVICES/nes/nes_timer.v"
+`include "DEVICES/nes/nes_top.v"
+`include "DEVICES/nes/poll_timer.v"
+// hub
 `include "DEVICES/hub75/hub75.v"
 `include "DEVICES/hub75/panel_memory.v"
 `include "DEVICES/hub75/panel_pwm.v"
@@ -44,7 +54,9 @@
 module femtosoc(
 
 `ifdef NRV_IO_BUTTONS
-    input [3:0] BUTTONS,
+  output nes_latch,
+  output nes_clock,
+  input nes_data,
 `endif
 
 `ifdef NRV_IO_HUB75
@@ -364,18 +376,21 @@ HardwareConfig hwconfig(
    wire uart_brk = 1'b0;
 `endif 
 
-/********************* Buttons  *************************************/
+/********************* NES  *************************************/
 `ifdef NRV_IO_BUTTONS
-  wire buttons_irq;
-  wire [31:0] buttons_rdata;
+  wire [31:0] nes_rdata;
+  wire nes_irq;
 
-  Buttons #(.NBTN(4)) buttons (
-    .clk(clk),
-    .sel(io_word_address[IO_BUTTONS_bit]),
-    .rstrb(io_rstrb),
-    .rdata(buttons_rdata),
-    .BUTTONS(BUTTONS),
-    .irq(buttons_irq)
+  nes_top #(.CLK_HZ(`NRV_FREQ*1000000)) nes (
+     .clk       (clk),
+     .s1        (reset),                       // ver nota abajo
+     .sel       (io_word_address[IO_BUTTONS_bit]),
+     .rstrb     (io_rstrb),
+     .rdata     (nes_rdata),
+     .nes_latch (nes_latch),
+     .nes_clock (nes_clock),
+     .nes_data  (nes_data),
+     .irq       (nes_irq)
   );
 `endif
    
@@ -393,7 +408,7 @@ always @(posedge clk) begin
 	    | uart_rdata
 `endif	    
 `ifdef NRV_IO_BUTTONS
-	    | buttons_rdata
+	    | nes_rdata
 `endif
 	    ;
 end
@@ -447,7 +462,7 @@ end
     .mem_rbusy(mem_rbusy),
     .mem_wbusy(mem_wbusy),
 `ifdef NRV_INTERRUPTS
-   .interrupt_request(buttons_irq),
+   .interrupt_request(nes_irq),
 `endif
     .reset(reset)
   );

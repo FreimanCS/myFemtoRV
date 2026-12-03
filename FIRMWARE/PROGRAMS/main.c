@@ -8,13 +8,12 @@
 #include <stdint.h>
 
 #define GAMES_COUNT 6
-#define BTN_COUNT 4
+#define BTN_COUNT 8
 #define QSIZE 16
 #define GAME_TICK_MS 20
 
 int bg_menu = 0;
 static uint8_t game_inited = 0;
-
 
 static const GameOps games[GAMES_COUNT] = {
     [ROADF] = {roadF_init, roadF_input, 0, roadF_render, roadF_mode_menu, 0, 0},
@@ -35,13 +34,17 @@ static volatile uint8_t key_queue[QSIZE];
 static volatile uint8_t q_head = 0;
 static volatile uint8_t q_tail = 0;
 
-static const uint8_t bit_to_key[BTN_COUNT] = { BTN_A,    BTN_B,
-                                              BTN_RIGHT, BTN_LEFT};
+static const uint8_t bit_to_key[BTN_COUNT] = {
+    BTN_A, BTN_B, 0, 0, BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT};
 
 void __attribute__((interrupt)) isr(void) {
-  unsigned int p = IO_IN(IO_BUTTONS);
+  static uint8_t prev = 0;
+  uint8_t p = IO_IN(IO_BUTTONS) & 0xFF;
+  uint8_t rising = p & ~prev;
+  prev = p;
+
   for (int i = 0; i < BTN_COUNT; i++) {
-    if (p & (1u << i)) {
+    if ((rising & (1u << i)) && bit_to_key[i]) {
       uint8_t next = (q_head + 1) & (QSIZE - 1);
       if (next != q_tail) {
         key_queue[q_head] = bit_to_key[i];
@@ -295,6 +298,7 @@ int main(void) {
   clearLayers();
   render();
 
+  static uint32_t next_dbg = 0;
   for (;;) {
     int key = key_pop();
     if (key) {

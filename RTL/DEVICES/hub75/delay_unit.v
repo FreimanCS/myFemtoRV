@@ -1,31 +1,27 @@
+// HUB75 output timing aligned to the one-cycle panel RAM read latency.
 module delay_unit (
-    input  wire clk,
-    input  wire rst,
-    input  wire [5:0] col,
+    input wire clk,
+    input wire rst,
+    input wire [6:0] cnt,
 
     output wire clk_out,
     output reg latch,
     output reg oe
 );
-    // Desfase de reloj
-    assign clk_out = ~clk;
+  reg shift_en;
 
-    always @(posedge clk) begin
-        if (rst) begin
-            latch <= 0;
-            oe    <= 1;
-        end else begin
-            latch <= 0;
-            oe    <= 0;
+  /* Data is shifted during cnt 0..63.  The latch cycle has no clock pulse. */
+  assign clk_out = ~clk & shift_en;
 
-            // Latch al inicio de línea
-            if (col == 0) begin
-                latch <= 1;
-                oe    <= 1;
-            end
-            else if (col == 63) begin
-                oe <= 1;
-            end
-        end
+  always @(posedge clk) begin
+    if (rst) begin
+      shift_en <= 0;
+      latch    <= 0;
+      oe       <= 1;
+    end else begin
+      shift_en <= (cnt <= 63);
+      latch    <= (cnt == 64);
+      oe       <= (cnt >= 64);
     end
+  end
 endmodule

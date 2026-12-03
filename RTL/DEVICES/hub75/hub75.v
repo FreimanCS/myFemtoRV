@@ -1,10 +1,10 @@
 module hub75 #(
-    parameter COLOR_BITS = 4
+    parameter COLOR_BITS = 4,
+    parameter REVERSE_X  = 0
 ) (
     input wire clk,
     input wire rst,
 
-    // CPU
     input wire sel_hub75,
     input wire wstrb,
     input wire [31:0] wdata,
@@ -21,13 +21,13 @@ module hub75 #(
     output wire oe
 );
 
-
-  wire wr_en = sel_hub75 && wstrb; // Selection hub75
-  wire [1:0] wr_sel = wdata[31:30]; // Layer Selection 0 = GB, 1 SPRITE
-  wire [11:0] wr_addr = {wdata[29:18]}; // {x, y}
-  wire [(3*COLOR_BITS)-1:0] wr_data = wdata[(3*COLOR_BITS)-1:0]; // Color
+  wire wr_en = sel_hub75 && wstrb;
+  wire [1:0] wr_sel = wdata[31:30];
+  wire [11:0] wr_addr = wdata[29:18];
+  wire [(3*COLOR_BITS)-1:0] wr_data = wdata[(3*COLOR_BITS)-1:0];
 
   wire [5:0] col;
+  wire [6:0] cnt;
   wire [4:0] scan_row;
   wire [4:0] display_row;
   wire [5:0] row_top;
@@ -40,6 +40,7 @@ module hub75 #(
       .clk(clk),
       .rst(rst),
       .col(col),
+      .cnt(cnt),
       .scan_row(scan_row),
       .addr_out(display_row),
       .pwm_level(pwm_level),
@@ -47,10 +48,9 @@ module hub75 #(
       .row_bottom(row_bottom)
   );
 
-  // The panel samples the column currently being shifted.  Subtracting one
-  // here wrapped column 63 into column 0 and made the right edge appear on
-  // the left side of the display.
-  wire [5:0] col_rd = col;
+  /* The address requested at cnt N appears at the RAM output during the
+   * following half-cycle, when delay_unit emits the corresponding clock. */
+  wire [5:0] col_rd = REVERSE_X ? (6'd63 - col) : col;
   wire [11:0] addr_top = {row_top, col_rd};
   wire [11:0] addr_bottom = {row_bottom, col_rd};
 
@@ -65,10 +65,9 @@ module hub75 #(
       .addr_bottom(addr_bottom),
       .pix_top(pix_top),
       .pix_bottom(pix_bottom),
-
-      .wr_clk (clk),
-      .wr_en  (wr_en),
-      .wr_sel (wr_sel),
+      .wr_clk(clk),
+      .wr_en(wr_en),
+      .wr_sel(wr_sel),
       .wr_addr(wr_addr),
       .wr_data(wr_data)
   );
@@ -90,11 +89,10 @@ module hub75 #(
   delay_unit DU (
       .clk(clk),
       .rst(rst),
-      .col(col),
+      .cnt(cnt),
       .clk_out(clk_out),
       .latch(latch),
       .oe(oe)
   );
 
 endmodule
-

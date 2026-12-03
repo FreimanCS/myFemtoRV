@@ -39,7 +39,7 @@ module scan_counter #(
         if (scan_row == 31)
           addr_out <= 0;
         else
-          addr_out <= scan_row + 1;
+          addr_out <= scan_row;
       end
 
       if (cnt == LINE_CYCLES - 1 && scan_row == 31)

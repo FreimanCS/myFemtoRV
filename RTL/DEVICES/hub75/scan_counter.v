@@ -36,10 +36,7 @@ module scan_counter #(
       if (cnt == 64) begin
         /* Change the panel address only while OE is disabled and after all
          * 64 pixels of the current row have been shifted. */
-        if (scan_row == 31)
-          addr_out <= 0;
-        else
-          addr_out <= scan_row;
+        addr_out <= scan_row;
       end
 
       if (cnt == LINE_CYCLES - 1 && scan_row == 31)

@@ -9,18 +9,46 @@
 
 namespace {
 
+// Control NES emulado con el teclado del PC. El orden de los bits es el del
+// mando (y el de nes_top.v): 0 A, 1 B, 2 Select, 3 Start, 4 arriba,
+// 5 abajo, 6 izquierda, 7 derecha.
 struct KeyBinding {
   int glfw_key;
-  uint32_t btn_bit;
+  int nes_bit;
 };
 
 constexpr KeyBinding kBindings[] = {
-    {GLFW_KEY_Z, 0u},      // BTN_A
-    {GLFW_KEY_X, 1u},      // BTN_B
-    {GLFW_KEY_RIGHT, 2u},  // BTN_RIGHT
-    {GLFW_KEY_LEFT, 3u},   // BTN_LEFT
-    {GLFW_KEY_UP, 4u},     // BTN_UP (optional / if used)
-    {GLFW_KEY_DOWN, 5u},   // BTN_DOWN (optional / if used)
+    {GLFW_KEY_Z, 0},           // A
+    {GLFW_KEY_X, 1},           // B
+    {GLFW_KEY_RIGHT_SHIFT, 2}, // Select
+    {GLFW_KEY_ENTER, 3},       // Start
+    {GLFW_KEY_UP, 4},
+    {GLFW_KEY_DOWN, 5},
+    {GLFW_KEY_LEFT, 6},
+    {GLFW_KEY_RIGHT, 7},
+};
+
+// Hace lo mismo que el CD4021 del mando: mientras LATCH esta en alto copia
+// los botones; cada flanco de subida de CLOCK pasa al siguiente. DATA va en
+// logica negativa (0 = presionado), igual que el mando real.
+class NesPad {
+public:
+  uint8_t data(uint8_t latch, uint8_t clock, const HUB75 &screen) {
+    if (latch) {
+      shift_ = 0;
+      for (const auto &b : kBindings)
+        if (screen.isKeyPressed(b.glfw_key))
+          shift_ |= (uint8_t)(1u << b.nes_bit);
+    } else if (clock && !prev_clock_) {
+      shift_ >>= 1; // despues del octavo bit solo quedan botones sueltos
+    }
+    prev_clock_ = clock;
+    return (shift_ & 1u) ? 0 : 1;
+  }
+
+private:
+  uint8_t shift_ = 0;
+  uint8_t prev_clock_ = 0;
 };
 
 } // namespace
@@ -37,44 +65,14 @@ int main(int argc, char **argv, char **env) {
       top->r0, top->g0, top->b0,
       top->r1, top->g1, top->b1,
       top->addr, top->clk_out, top->latch, top->oe);
+  NesPad pad;
 
   top->pclk = 0;
-  top->BUTTONS = ~0u; // Active-low: all buttons unpressed
+  top->nes_data = 1; // nada presionado
   top->eval();
 
-  uint32_t prev_pressed_mask = 0;
-
   while (!Verilated::gotFinish() && !screen.shouldClose()) {
-    // Read current GLFW key states into a bitmask (1 = key currently held)
-    uint32_t curr_pressed_mask = 0;
-    for (const auto &b : kBindings) {
-      if (screen.isKeyPressed(b.glfw_key)) {
-        curr_pressed_mask |= (1u << b.btn_bit);
-      }
-    }
-
-    // Pulse each newly-pressed key for a few simulation cycles so Buttons.v
-    // sees a clean transition without flooding the queue while held.
-    // (Adjust pulse_hold_cycles if your clk vs pclk ratio differs.)
-    static int pulse_ticks_left[8] = {0};
-    uint32_t newly_pressed = curr_pressed_mask & ~prev_pressed_mask;
-
-    for (const auto &b : kBindings) {
-      if (newly_pressed & (1u << b.btn_bit)) {
-        pulse_ticks_left[b.btn_bit] = 8;
-      }
-    }
-
-    uint32_t active_low_buttons = ~0u;
-    for (const auto &b : kBindings) {
-      if (pulse_ticks_left[b.btn_bit] > 0) {
-        active_low_buttons &= ~(1u << b.btn_bit);
-        pulse_ticks_left[b.btn_bit]--;
-      }
-    }
-
-    top->BUTTONS = active_low_buttons;
-    prev_pressed_mask = curr_pressed_mask;
+    top->nes_data = pad.data(top->nes_latch, top->nes_clock, screen);
 
     screen.eval();
     top->pclk = !top->pclk;

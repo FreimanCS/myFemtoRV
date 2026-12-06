@@ -18,6 +18,7 @@ BENCH.verilator:
          -IRTL -IRTL/PROCESSOR -IRTL/DEVICES -IRTL/PLL  \
 	 -CFLAGS '-O3 -march=native -I../SIM' -LDFLAGS '-lglfw -lGL' \
          -FI FPU_funcs.h \
+				 -Wno-fatal \
 	 --cc --exe SIM/sim_main.cpp SIM/HUB75.cpp RTL/femtosoc_bench.v
 	(cd obj_dir; make -f VfemtoRV32_bench.mk)	 
 	obj_dir/VfemtoRV32_bench

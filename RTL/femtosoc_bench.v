@@ -30,7 +30,8 @@ module femtoRV32_bench(
 `endif
 
 `ifdef NRV_IO_BUTTONS
-    input [3:0] BUTTONS,
+  wire nes_latch, nes_clock,
+  wire nes_data = 1'b1,
 `endif
 
 `ifdef NRV_IO_UART
@@ -107,7 +108,9 @@ femtosoc uut (
     .RESET(RESET),
 
 `ifdef NRV_IO_BUTTONS
-  .BUTTONS(BUTTONS),
+  .nes_latch(nes_latch),
+  .nes_clock(nes_clock),
+  .nes_data(nes_data),
 `endif
 
 `ifdef NRV_IO_UART

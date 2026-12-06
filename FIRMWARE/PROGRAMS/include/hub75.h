@@ -10,7 +10,8 @@ typedef enum {
   BTN_RIGHT,
   BTN_LEFT,
   BTN_UP,
-  BTN_DOWN
+  BTN_DOWN,
+  BTN_START
 } Buttons;
 
 #define LAYER_BG 0U

@@ -28,7 +28,8 @@
 `include "DEVICES/nes/poll_timer.v"
 // hub
 `include "DEVICES/hub75/hub75.v"
-`include "DEVICES/hub75/panel_memory.v"
+`include "DEVICES/hub75/scene_compositor.v"
+`include "DEVICES/hub75/dpram.v"
 `include "DEVICES/hub75/panel_pwm.v"
 `include "DEVICES/hub75/scan_counter.v"
 `include "DEVICES/hub75/delay_unit.v"
@@ -424,25 +425,62 @@ end
 `endif		   
 ; 
 
-/********************** HUB75 LED Matrix Display ******/
 `ifdef NRV_IO_HUB75
-    hub75 hub75_display (
-        .clk(clk),
-        .rst(!reset),
+  // Escrituras de configuracion (un bit de direccion por trama)
+  wire hub_cmt_we  = io_wstrb & io_word_address[IO_HUB75_COMMIT_bit];
+  wire hub_asd_we  = io_wstrb & io_word_address[IO_HUB75_ASSET_DATA_bit];
+  wire hub_asp_we  = io_wstrb & io_word_address[IO_HUB75_ASSET_POS_bit];
+  wire hub_mov_we  = io_wstrb & io_word_address[IO_HUB75_MOVE_bit];
+  wire hub_txt_we  = io_wstrb & io_word_address[IO_HUB75_TEXT_bit];
+  wire hub_tcl_we  = io_wstrb & io_word_address[IO_HUB75_TEXT_COL_bit];
 
-        .sel_hub75(io_word_address[IO_HUB75_bit]),
-        .wstrb(io_wstrb),
-        .wdata(io_wdata),
+  // Escrituras de memoria: bit 31 selecciona asset, o bit propio para fondo
+  wire hub_mem_we  = io_wstrb & io_word_address[IO_HUB75_MEM_bit];
+  wire hub_txmem_we = io_wstrb & io_word_address[IO_HUB75_TXMEM_bit];
 
-        .r0(r0), .g0(g0), .b0(b0),
-        .r1(r1), .g1(g1), .b1(b1),
-        .addr(addr),
-        .clk_out(clk_out),
-        .latch(latch),
-        .oe(oe)
-    );
+  wire hub_init_done;
+  wire hub_overrun;
+
+  hub75 hub75_display (
+      .clk(clk),
+      .rst(!reset),
+
+      // Configuracion de assets y texto
+      .asd_we(hub_asd_we),
+      .asp_we(hub_asp_we),
+      .mov_we(hub_mov_we),
+      .txt_we(hub_txt_we),
+      .tcl_we(hub_tcl_we),
+      .cmt_we(hub_cmt_we),
+      .cfg_data(io_wdata),
+
+      // Framebuffer de fondo (siempre debajo de los assets)
+      .bg_we(hub_mem_we & ~io_wdata[31]),
+      .bg_waddr(io_wdata[27:16]),
+      .bg_wdata(io_wdata[11:0]),
+
+      // Memoria de assets
+      .ast_we(hub_mem_we & io_wdata[31]),
+      .ast_waddr(io_wdata[28:16]),
+      .ast_wdata(io_wdata[11:0]),
+
+      // Memoria de texto
+      .tx_we(hub_txmem_we),
+      .tx_waddr(io_wdata[28:16]),
+      .tx_wdata(io_wdata[11:0]),
+
+      // Salida al panel
+      .r0(r0), .g0(g0), .b0(b0),
+      .r1(r1), .g1(g1), .b1(b1),
+      .addr(addr),
+      .clk_out(clk_out),
+      .latch(latch),
+      .oe(oe),
+
+      .init_done(hub_init_done),
+      .overrun(hub_overrun)
+  );
 `endif
-
 
 /****************************************************************/
 /* And last but not least, the processor                        */

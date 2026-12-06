@@ -27,8 +27,15 @@ localparam NRV_DEVICES = 0
    | (1 << IO_UART_DAT_bit) | (1 << IO_UART_CNTL_bit)
 `endif			    
 `ifdef NRV_IO_HUB75
-   | (1 << IO_HUB75_bit) 
+   | (1 << IO_HUB75_TEXT_COL_bit) 
+   | (1 << IO_HUB75_COMMIT_bit) 
+   | (1 << IO_HUB75_MEM_bit) 
+   | (1 << IO_HUB75_ASSET_DATA_bit) 
+   | (1 << IO_HUB75_ASSET_POS_bit) 
+   | (1 << IO_HUB75_MOVE_bit) 
+   | (1 << IO_HUB75_TEXT_bit)
 `endif			    
+
 `ifdef NRV_IO_SPI_FLASH
    | (1 << IO_SPI_FLASH_bit) 			 
 `endif			    

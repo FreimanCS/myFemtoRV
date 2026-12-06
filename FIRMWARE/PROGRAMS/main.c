@@ -1,5 +1,7 @@
 #include "assets.c"
 #include "assets.h"
+#include "menu_assets.h"
+#include "games/tetris.c"
 #include "games/pong.c"
 #include "games/pong.h"
 #include "games/roadFigthers.c"
@@ -11,13 +13,15 @@
 #define BTN_COUNT 8
 #define QSIZE 16
 #define GAME_TICK_MS 20
+#define TETRIS_TICK_MS 20
 
 int bg_menu = 0;
 static uint8_t game_inited = 0;
 
 static const GameOps games[GAMES_COUNT] = {
     [ROADF] = {roadF_init, roadF_input, 0, roadF_render, roadF_mode_menu, 0, 0},
-    [TETRIS] = {0, 0, 0, 0, 0, 0, 0},
+    [TETRIS] = {tetris_init, tetris_input, tetris_tick, tetris_render,
+                 tetris_mode_menu, tetris_pause, tetris_game_over},
     [BREAKOUT] = {0, 0, 0, 0, 0, 0, 0},
     [SNAKE] = {0, 0, 0, 0, 0, 0, 0},
     [SPACE_INVADERS] = {0, 0, 0, 0, 0, 0, 0},
@@ -35,7 +39,7 @@ static volatile uint8_t q_head = 0;
 static volatile uint8_t q_tail = 0;
 
 static const uint8_t bit_to_key[BTN_COUNT] = {
-    BTN_A, BTN_B, 0, 0, BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT};
+    BTN_A, BTN_B, 0, BTN_START, BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT};
 
 void __attribute__((interrupt)) isr(void) {
   static uint8_t prev = 0;
@@ -60,6 +64,15 @@ static int key_pop(void) {
   int key = key_queue[q_tail];
   q_tail = (q_tail + 1) & (QSIZE - 1);
   return key;
+}
+
+static const uint16_t *menu_asset_for(int index) {
+  switch (index) {
+  case TETRIS: return MenuTetris;
+  case ROADF: return MenuRoadFighter;
+  case PONG: return PongPlaying;
+  default: return underCostruction;
+  }
 }
 
 static void enter_screen(enum SCREEN next) {
@@ -186,7 +199,8 @@ static void handle_key(int key) {
       enter_screen(GAME);
       break;
     case BTN_B:
-      enter_screen(MODE_SELECTOR);
+      game_inited = 0;
+      enter_screen(GAMES_MENU);
       break;
     }
     break;
@@ -219,7 +233,7 @@ static void handle_time(void) {
   uint64_t now = milliseconds();
   if (now < next_ms)
     return;
-  next_ms = now + GAME_TICK_MS;
+  next_ms = now + (gameIndex == TETRIS ? TETRIS_TICK_MS : GAME_TICK_MS);
 
   dirty = 1;
   apply_game_status(games[gameIndex].tick());
@@ -246,7 +260,9 @@ void render(void) {
   }
 
   case MODE_SELECTOR: {
-    const int row_y[NUM_MODES] = {32, 41, 50};
+    const int pong_row_y[NUM_MODES] = {32, 41, 50};
+    const int artwork_row_y[NUM_MODES] = {27, 36, 44};
+    const int *row_y = gameIndex == PONG ? pong_row_y : artwork_row_y;
     static int8_t old_arrow_y = 32;
 
     if (bg_menu == 0) {
@@ -254,7 +270,7 @@ void render(void) {
         games[gameIndex].draw_mode_bg();
       } else {
         cleanLayer(LAYER_BG);
-        draw_background(underCostruction);
+        draw_background(menu_asset_for(gameIndex));
       }
       old_arrow_y = row_y[modeIndex];
       bg_menu = 1;

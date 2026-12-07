@@ -15,6 +15,7 @@ static GameMode tetris_mode;
 static uint8_t pending_move;
 static uint8_t pending_rotate;
 static uint8_t pending_drop;
+static uint8_t needs_background;
 
 static const uint16_t *const block_assets[TETRIS_PIEZAS] = {
     BloqueI, BloqueO, BloqueT, BloqueS, BloqueZ, BloqueJ, BloqueL};
@@ -57,15 +58,17 @@ static void draw_piece(uint8_t type, uint8_t rot, int px, int py,
               type, asset);
 }
 
-static void draw_board(void) {
-  int row, col;
+static void draw_board_background(void) {
   fill_rect(LAYER_BG, 0, 0, 64, 64, COLOR_BLACK);
   fill_rect(LAYER_BG, TETRIS_BOARD_X - 1, TETRIS_BOARD_Y - 1,
             TETRIS_COLUMNAS * TETRIS_CELL + 2, TETRIS_FILAS * TETRIS_CELL + 2,
             0x333);
   fill_rect(LAYER_BG, TETRIS_BOARD_X, TETRIS_BOARD_Y,
             TETRIS_COLUMNAS * TETRIS_CELL, TETRIS_FILAS * TETRIS_CELL, 0x001);
+}
 
+static void draw_board(void) {
+  int row, col;
   for (row = 0; row < TETRIS_FILAS; row++)
     for (col = 0; col < TETRIS_COLUMNAS; col++) {
       uint8_t cell = tetris_celda(&tetris, col, row);
@@ -156,12 +159,15 @@ static void draw_shared_next(const EstadoTetris *e, int x, int y) {
 
 /* One horizontal 16-column arena: each player owns an 8-column logical half,
  * while both halves share one visual board and the right edge holds previews. */
-static void draw_shared_game(void) {
-  cleanLayer(LAYER_SPRITE);
+static void draw_shared_background(void) {
   fill_rect(LAYER_BG, 0, 0, 64, 64, COLOR_BLACK);
   fill_rect(LAYER_BG, 0, 1, 50, 62, 0x333);
   fill_rect(LAYER_BG, 1, TETRIS_MULTI_BOARD_Y, 48, 60, 0x001);
   fill_rect(LAYER_BG, 24, TETRIS_MULTI_BOARD_Y, 1, 60, 0x333);
+}
+
+static void draw_shared_game(void) {
+  cleanLayer(LAYER_SPRITE);
   draw_state_board(&tetris, TETRIS_MULTI_P1_X);
   draw_state_board(&tetris_p2, TETRIS_MULTI_P2_X);
   draw_shared_next(&tetris, TETRIS_MULTI_PANEL_X, 3);
@@ -185,6 +191,7 @@ void tetris_init(GameMode mode) {
   pending_move = 0;
   pending_rotate = 0;
   pending_drop = 0;
+  needs_background = 1;
 }
 
 int tetris_input(int key) {
@@ -228,6 +235,14 @@ int tetris_tick(void) {
 }
 
 void tetris_render(void) {
+  if (needs_background) {
+    if (tetris_mode == SINGLE)
+      draw_board_background();
+    else
+      draw_shared_background();
+    needs_background = 0;
+  }
+
   if (tetris_mode != SINGLE) {
     draw_shared_game();
     return;
@@ -242,12 +257,14 @@ void tetris_render(void) {
 
 void tetris_pause(void) {
   /* Reuse Pong's exact pause artwork and text. */
+  needs_background = 1;
   cleanLayer(LAYER_BG);
   cleanLayer(LAYER_SPRITE);
   draw_background(pongPause);
 }
 
 void tetris_game_over(void) {
+  needs_background = 1;
   tetris_render();
   fill_rect(LAYER_SPRITE, 7, 22, 50, 20, COLOR_RED);
   fill_rect(LAYER_SPRITE, 9, 24, 46, 16, COLOR_BLACK);
